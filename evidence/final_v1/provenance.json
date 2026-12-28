@@ -1,0 +1,49 @@
+{
+  "input_sha256": "fe1be8f7eddcc662ba8705cb355d9f071d96cbaf9028c2a380e7f7f1ec723e27",
+  "kind": "reviewable_release_evidence_draft",
+  "original_report_gzip_sha256": "fe809e2cb841163aa99872958f463f4b4f5aa78f764a43b12e3414cc8659a74d",
+  "original_report_json_sha256": "2df12f227b5b09583893766401909884bd9070fa72aa4aea05e71a3e25c2a55d",
+  "original_tables_crlf_sha256": "00f7c9d54749fd94bf97a9e5ff7dd0d5c9224f0442faac735c14780b121a1a7d",
+  "projected_report_gzip_sha256": "72a41545a989945b807b2acf4808c51d1c0cf0831635ca132d35d3e4122ec7db",
+  "projected_report_json_sha256": "46f1d1c8cefecda63d00e12d58e40f4b5b3d1ef86a64a8562f91e1f66288ea37",
+  "publication_approved": false,
+  "removed_fields": [
+    "source full private tree",
+    "stdout",
+    "stderr",
+    "traceback",
+    "filepath",
+    "executable",
+    "report"
+  ],
+  "schema_version": 1,
+  "statement": "Numerical rows, states, sample summaries and invalid cells preserved; private provenance and log fields removed. Not the original raw-byte artifact.",
+  "tables_lf_sha256": "b541f27a011d9010771a69641c061f3189c77e404e850b185e4262afd0e74ca3",
+  "snapshot_identity": {
+    "export_manifest_sha256": "5e18b6dc7c4b1a2ae80d19e32349de7f559c22270964cabf0e132c405fbf0546",
+    "release_manifest_sha256": "f2c7fbcaa03b0156b2630c09566753ddf79717d4fc15d4dd538425547d5cde1d",
+    "reason": "Documentation-only correction after evidence export. The original projected report is preserved byte-for-byte, including its export-time snapshot identity.",
+    "documentation_delta": {
+      "path": "README.md",
+      "original_manifest_entry": {
+        "path": "README.md",
+        "git_blob": "e0ab764d38c86747695b04d99909128f323cf07f",
+        "bytes": 3356,
+        "mode": "100644",
+        "origin": {
+          "kind": "portable_adapter_or_documentation"
+        }
+      },
+      "release_manifest_entry": {
+        "path": "README.md",
+        "git_blob": "895aee8fe3aed5fc1bcf2b3ab33644b444f51037",
+        "bytes": 3064,
+        "mode": "100644",
+        "origin": {
+          "kind": "portable_adapter_or_documentation"
+        }
+      }
+    },
+    "reconstruction": "Replace the release reproduction/SOURCE_MANIFEST.json README.md record with original_manifest_entry and serialize as UTF-8 JSON with two-space indentation, unchanged key order and a final LF to recover the export-time manifest."
+  }
+}

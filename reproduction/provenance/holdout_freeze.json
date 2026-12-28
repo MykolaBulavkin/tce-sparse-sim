@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "study": "tce-simulator-final-v1",
+  "state": "input_design_frozen_before_contender_execution",
+  "seeds": [
+    3764195678,
+    4200982048
+  ],
+  "seed_derivation": {
+    "format": "TCE-final-holdout-v1|{scalar_revision}|{array_revision}|{index}",
+    "scalar_revision": "f0e797102c50273d87a8af383ab58f6891752ee9",
+    "array_revision": "4bc79269c7769ea9b8c4de6b41a6162dcb424327",
+    "digest_hex": [
+      "e05d115e0bd27fc91c1dbe63e7d92a5a82c9cde1ba6e131583ec814aed312ddc",
+      "fa65e620515e6ed0f9b66e7fa12611d9ce4014fd74e13f77b163c4203a3e01e3"
+    ],
+    "conversion": "first four bytes as unsigned big-endian integer"
+  },
+  "generator": "benchmarks/_simulator_final_holdout.py",
+  "generator_git_blob": "8f7b2b97279fd84837500ec1d4e0e49638c02dfe",
+  "canonical_design_sha256": "f372191cfb42eed49dbd4f036165e8eb062448b0e14ac6ae593cd9d57cf7ce38",
+  "widths": [
+    64,
+    128,
+    256
+  ],
+  "families": [
+    "interrupted_monomial",
+    "interrupted_mixed"
+  ],
+  "case_count": 12,
+  "candidate_blobs": {
+    "benchmarks/_claude_vectorized_affine.py": "178caf47ecdaf8d4be3f4f7e443c0ba77941ed3e",
+    "benchmarks/_claude_array_state.py": "a9dd86dae65f2b8330431ebbd57d08afe893a80c",
+    "benchmarks/_claude_array_state_wide.py": "80accb9633a734f5688d460df1d69b540627cf45"
+  },
+  "validation": {
+    "scope": "standard-library syntax, seed derivation, circuit generation and structural checks only",
+    "simulations_executed": 0,
+    "reference_evaluations": 0,
+    "performance_measurements": 0
+  },
+  "holdout_use": "No agent or owner contender execution, tuning, timing, seed filtering or reference-based selection on these 12 circuits before review of final protocol. Reproduce design hash before running; preserve failure, never replace a seed. This is a new synthetic family not external sampling."
+}

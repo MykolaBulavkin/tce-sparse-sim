@@ -1,0 +1,17 @@
+# Separate study environment. Do not regenerate the historical project lock.
+qiskit==2.6.3
+qiskit-aer==0.18.4
+numpy==2.3.5
+scipy==1.17.0
+networkx==3.7
+rustworkx==0.18.1
+qdk==1.35.0
+pyqir==0.12.9
+# Resolved runtime dependencies from the qualified preparation environment.
+dill==0.4.1
+psutil==7.2.2
+python-dateutil==4.0.0
+stevedore==5.10.0
+typing-extensions==4.16.0
+tzdata==2026.6
+threadpoolctl==3.6.0

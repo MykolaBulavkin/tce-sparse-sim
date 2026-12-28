@@ -1,0 +1,29 @@
+{
+  "counts": {
+    "accepted_states": 75,
+    "expected_cap": 2
+  },
+  "installed_module": "__init__.py",
+  "max_abs_error": 2.4702228401502273e-14,
+  "max_l2_error": 6.508632758782161e-14,
+  "max_relative_error": 2.1987190005805745e-13,
+  "numpy": "2.3.5",
+  "package_version": "0.1.0",
+  "performance_measurements": 0,
+  "pytest_exit_code": 0,
+  "pytest_summary": "254 passed in 9.50s",
+  "python": "3.12.0",
+  "qiskit": "2.6.3",
+  "status": "complete",
+  "threadpools": [
+    {
+      "architecture": "Haswell",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "threading_layer": "pthreads",
+      "user_api": "blas",
+      "version": "0.3.30"
+    }
+  ]
+}

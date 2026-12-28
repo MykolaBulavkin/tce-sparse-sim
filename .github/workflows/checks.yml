@@ -1,0 +1,66 @@
+name: Correctness and reproducibility
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      RAYON_NUM_THREADS: '1'
+      PYTHONNOUSERSITE: '1'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned runtime and test dependencies
+        run: python -m pip install "numpy==2.3.5" "qiskit==2.6.3" "pytest==9.2.0" .
+      - name: Check installed package
+        run: |
+          python -m pip check
+          python -c 'from pathlib import Path; import tce_sparse_sim as s; assert s.__version__ == "0.1.0"; assert not Path(s.__file__).resolve().is_relative_to(Path("src").resolve())'
+      - name: Installed-package correctness tests
+        run: python -m pytest -q -o pythonpath= tests
+      - name: Verify evidence and reconstruct tables (no simulation)
+        run: python reproduction/check_evidence.py --public-evidence evidence/final_v1
+
+  snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      RAYON_NUM_THREADS: '1'
+      PYTHONNOUSERSITE: '1'
+      PYTHONHASHSEED: '0'
+      QDK_PYTHON_TELEMETRY: none
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install reproduction dependencies
+        run: python -m pip install -r reproduction/requirements.txt "pytest==9.2.0"
+      - name: Verify portable CLI imports
+        run: python reproduction/benchmarks/reproduce.py --help
+      - name: Measured-kernel correctness fixtures
+        working-directory: reproduction
+        env:
+          PYTHONPATH: 'src:.'
+        run: python -m pytest -q -o pythonpath= tests

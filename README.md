@@ -1,0 +1,196 @@
+# tce-sparse-sim
+
+Exact sparse simulation of quantum circuits that are dominated by permutation
+and phase gates, on up to 256 qubits. Pure Python with NumPy; circuits are
+given as Qiskit `QuantumCircuit` objects.
+
+> Status: experimental research software, provided as is. No support or stability promise.
+
+## What it is
+
+The simulator keeps only the nonzero amplitudes of the state. Runs of CX,
+SWAP, X and phase gates (RZ, RZZ, P, Z, S, T and inverses) are merged into one
+block of the form "invertible GF(2) linear map, plus offset, plus a phase
+polynomial", and that block is applied to every stored basis label at once.
+Other gates of up to three qubits (H, RY, CCX, ...) are applied one by one.
+
+This representation of CNOT+phase circuits is standard. The package is an
+engineering tool built on it, not a new simulation method.
+
+"Exact" means that no amplitude is truncated or sampled. Ordinary
+floating-point rounding still applies.
+
+## When it fits, and when it does not
+
+Fits: long circuits made mostly of CX, CCX, SWAP, X and phase gates, with few
+gates that create superposition, so that the number of nonzero amplitudes
+stays small (reversible arithmetic, oracles, CNOT+phase layers, checks of such
+circuits on hundreds of qubits), and where the same compiled circuit is run
+more than once or is long enough to repay compilation.
+
+Does not fit:
+- One-shot runs of short circuits. Compiling a circuit costs more than
+  simulating a few hundred gates one by one; a plain dictionary simulator was
+  1.3 to 12 times faster in that setting (see Results).
+- Dense states. Every H or RY can double the number of stored amplitudes; with
+  many of them a state-vector simulator is the right tool. On a 12-qubit
+  circuit with 4096 amplitudes the measured Auto8 path was 8 times slower than QDK and
+  16 times slower than Qiskit Aer.
+- More than `max_support` nonzero amplitudes (default 4096): the run stops
+  with `SupportLimitExceeded`.
+- Widths outside 1–256 are rejected by the simulation API.
+- Noise, measurement, classical bits, unbound parameters and custom gates wider
+  than three qubits are not supported.
+
+Numerical note: only amplitudes that are exactly zero are dropped. When two
+branches cancel, a residue of about 1e-18 can remain, so `amplitudes` and
+`peak_support` may count a few entries that are zero mathematically. Near zero, use an absolute tolerance together with any relative criterion;
+the retained benchmark's original relative rule is not changed.
+
+## Install
+
+```
+pip install git+https://github.com/MykolaBulavkin/tce-sparse-sim
+```
+
+Requires Python 3.11–3.13, NumPy 2.3.5–2.x and Qiskit 2.6.3–2.x.
+The measured environment used Python 3.12, NumPy 2.3.5 and Qiskit 2.6.3;
+compatibility across the declared ranges is not exhaustively established.
+
+## Use
+
+```python
+from qiskit import QuantumCircuit
+from tce_sparse_sim import simulate, prepare
+
+q = QuantumCircuit(200)
+q.h(0)
+for i in range(1, 200):
+    q.cx(0, i)
+q.rz(0.3, 199)
+
+result = simulate(q)              # start state |0...0>
+result.amplitudes                 # {basis index (int): complex amplitude}
+result.peak_support               # largest number of nonzero amplitudes seen
+
+program = prepare(q)              # compile once
+program.run(0)                    # run many times, any basis state
+program.run({0: 0.6, 1: 0.8})     # or a sparse superposition
+```
+
+Bit `i` of a basis index is Qiskit qubit `i`.
+
+## How a run is executed
+
+`prepare` returns an `AutoProgram`. At each step it uses NumPy arrays when the
+state has at least `threshold` nonzero amplitudes (default 8) and the step is
+an affine block or a permutation/phase gate; otherwise it uses plain Python
+code. The fixed threshold is an empirical compromise; either path can lose on
+particular widths or circuits. Above 64
+qubits basis labels are stored as rows of 64-bit words. If one block could need
+more than about 128 MiB of temporary arrays at the chosen `max_support`, the
+whole run uses the plain Python path. The array path agrees
+with the scalar path to rounding error, not bit for bit; with a threshold
+larger than the state it is the scalar path exactly.
+
+## Tests
+
+```
+pip install -e ".[dev]"
+pytest
+```
+
+The tests compare against Qiskit's `Statevector` on small circuits, against
+the scalar path on widths 1 to 256, and against frozen reference states in
+`tests/data/frozen_cases.json.gz`.
+
+## Results
+
+The final completed owner-host run used a comparison fixed before execution.
+An earlier interrupted launch is not pooled into it. Twelve holdout circuits
+were generated from frozen seeds; the interrupted launch did not reach their
+worker cells according to the retained directory listing. The completed retry
+ran 70 cases, 112 main cells and 27,200 measured rows. 110 cells are accepted;
+two remain invalid under the original rule. All 14 preflight cells passed.
+These numbers describe the measured research revision, not general simulator
+performance or a new timing of this packaged API. The release evidence
+projection preserves all numerical rows, states and invalid cells.
+
+"Prepared" means the circuit is compiled once and only the repeated run is
+timed. "One-shot" means compilation is timed with every call. QDK was driven
+through its public Python interface, which interprets a gate list on every
+call; this is not a comparison with QDK's native kernel.
+
+Holdout circuits: 457 to 661 gates, blocks of 20 to 50 CX/SWAP/X/phase gates
+separated by CCX, H or RY, at most 256 nonzero amplitudes. Median time of the alternative divided by the measured Auto8 time
+(above 1: Auto8 is faster; below 1: it is slower). One 256-qubit circuit is excluded, see below.
+
+| Scope | Qubits | Circuits | vs public QDK path | vs plain dictionary simulator |
+| --- | --- | --- | --- | --- |
+| Prepared | 64 | 4 | 2.6 to 4.6 | 7.6 to 9.4 |
+| Prepared | 128 | 4 | 1.4 to 1.5 | 2.8 to 4.7 |
+| Prepared | 256 | 3 | 0.93 to 0.98 | 1.6 to 3.5 |
+| One-shot | 64 | 4 | 3.9 to 4.1 | 0.39 to 0.79 |
+| One-shot | 128 | 4 | 1.8 to 2.4 | 0.22 to 0.49 |
+| One-shot | 256 | 3 | 0.65 to 0.71 | 0.08 to 0.23 |
+
+Absolute medians in the prepared scope were 0.35 to 0.83 ms at 64 qubits,
+1.3 to 1.8 ms at 128 and 2.6 to 3.4 ms at 256.
+
+What the run showed:
+- Prepared, 64 and 128 qubits: faster than both alternatives on each of the eight accepted holdout circuits.
+- Prepared, 256 qubits: near the public QDK path, up to about 8% slower.
+- One-shot: the plain dictionary simulator was faster than Auto8 on all eleven
+  accepted holdout circuits; its preparation is much cheaper than affine compilation.
+- On 29 older circuits used during development (so not independent evidence),
+  the prepared Auto8 path won by more than 5% on 26, was within 5%
+  on 2 and 8 times slower on 1 (the dense 12-qubit case).
+- Excluded circuit: on one 256-qubit holdout circuit the dictionary simulator
+  and QDK failed the run's relative-error rule on amplitudes of about 1e-18,
+  which are rounding residue of an exact cancellation. All engines agree with
+  the reference to 5e-16 in absolute terms. By the rules fixed before the run
+  the circuit has no accepted timing for any engine.
+
+## Reproducing
+
+The curated benchmark snapshot is in [reproduction/](reproduction/README.md).
+It preserves the measured simulator and comparator implementations, original
+frozen inputs, thread controls and acceptance rules. It is intentionally
+separate from the installed runtime package. To verify the retained evidence
+and reconstruct the tables without measuring again:
+
+```bash
+python reproduction/check_evidence.py --public-evidence evidence/final_v1
+```
+
+For a full independent rerun on Linux with uv and Python 3.12:
+
+```bash
+uv run --no-project --python 3.12 --with-requirements reproduction/requirements.txt \
+  python reproduction/benchmarks/reproduce.py --output results/reproduced
+```
+
+The portable full benchmark rerun has not been executed end to end in this
+packaging. Its imports and correctness fixtures, the installed-package
+acceptance, and offline reproduction of the archived tables have passed.
+
+The archived measurement is attributed to the original measured code, not
+to this refactored packaging. The portable rerun has its own provenance
+identity. The two invalid cells are preserved; a complete-with-findings
+receipt has a nonzero process exit code by design. The [evidence directory](evidence/final_v1/README.md)
+contains a privacy-reviewed projection of the original
+report, with the private full source map and host logs removed. The
+projection's hashes differ from the original report; its numerical rows,
+states and tables do not.
+
+## Origin and authorship
+
+The ideas and decisions are Mykola Bulavkin's. The code, tests and this text
+were written by AI language models (GPT and Claude) under his direction, and
+checked by automated tests and by each model reviewing the other's work.
+There has been no independent human code review.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). External dependencies retain their own
+licenses; see [third-party notices](THIRD_PARTY.md).
