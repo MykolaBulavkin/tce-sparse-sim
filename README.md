@@ -38,6 +38,15 @@ Does not fit:
   many of them a state-vector simulator is the right tool. On a 12-qubit
   circuit with 4096 amplitudes the measured Auto8 path was 8 times slower than QDK and
   16 times slower than Qiskit Aer.
+- Circuits already compiled down to one- and two-qubit gates. Checked on
+  Qiskit's ripple-carry adders at 200-240 qubits: as CX/CCX/X they run, but
+  compiled to rz/sx/cx or to H/T/CX they stop with `SupportLimitExceeded`. The
+  true state still has one amplitude; branches that should cancel leave
+  rounding residue near 1e-16, only exact zeros are dropped, and the residue
+  fills the table. Small sizes still give the right answer. Keep CCX gates
+  undecomposed.
+- Circuits with a physical qubit layout (transpiled with a coupling map) are
+  rejected.
 - More than `max_support` nonzero amplitudes (default 4096): the run stops
   with `SupportLimitExceeded`.
 - Widths outside 1–256 are rejected by the simulation API.

@@ -9,6 +9,9 @@
   qubits (`examples/qiskit_adders_check.py`); it reproduces the known defect of
   the fixed-width VBE adder in Qiskit 2.6.3.
 - `evidence/final_v1/README.md` rewritten in plainer language; no data changed.
+- README: documented that circuits compiled to one- and two-qubit gates fail at
+  large width because of rounding residue, and that circuits with a layout are
+  rejected. No code changed.
 
 ## 0.1.0 — initial release candidate
 
