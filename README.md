@@ -84,10 +84,12 @@ Bit `i` of a basis index is Qiskit qubit `i`.
 
 ## Example: checking a 100-bit adder
 
-A ripple-carry adder for two 100-bit numbers needs 202 qubits. A state-vector
-simulator would have to store 2^202 amplitudes, so it cannot run this circuit
-at all. The adder consists of CX and CCX gates only, so here a basis input
-stays one basis state and a superposition of 64 inputs stays 64 amplitudes.
+A ripple-carry adder for two 100-bit numbers needs 202 qubits. A dense
+state-vector simulator would have to store 2^202 amplitudes, so it cannot run
+this circuit at all. The adder consists of CX and CCX gates only, so a sparse
+simulator keeps a basis input as one basis state and a superposition of 64
+inputs as 64 amplitudes. Other sparse simulators can run this circuit too;
+the example shows a kind of job, not a capability unique to this package.
 
 [examples/adder_check.py](examples/adder_check.py) builds the adder (601 gates),
 compiles it once and then:

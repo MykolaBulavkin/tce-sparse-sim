@@ -1,8 +1,9 @@
 """Check a 100-bit ripple-carry adder on 202 qubits.
 
-A state-vector simulator would need 2**202 amplitudes for this circuit. The
-adder uses only CX and CCX gates, so a computational basis input stays a single
-basis state, and a superposition of 64 inputs stays 64 amplitudes.
+A dense state-vector simulator would need 2**202 amplitudes for this circuit.
+The adder uses only CX and CCX gates, so a sparse simulator keeps a basis input
+as a single basis state, and a superposition of 64 inputs as 64 amplitudes.
+Random inputs are checked, not all inputs: this is a test, not a proof.
 
 The adder is the Cuccaro ripple-carry construction (arXiv:quant-ph/0410184):
 qubit 0 is the incoming carry, then pairs (b_i, a_i), then one carry-out
