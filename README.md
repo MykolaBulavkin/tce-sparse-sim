@@ -115,6 +115,42 @@ yours; they are not part of the benchmark below. The point is the kind of job
 the package is for: checking that a reversible circuit on hundreds of qubits
 computes what it should, on many inputs, after compiling it once.
 
+## Example: checking Qiskit's library adders
+
+[examples/qiskit_adders_check.py](examples/qiskit_adders_check.py) applies the
+same idea to circuits this project did not write: the two ripple-carry adders
+of Qiskit's circuit library, in all three variants, at 200 to 240 qubits. Each
+is compiled once and run on 200 random inputs; the sum, the carry-out, the
+untouched operand and the helper qubits are compared with integer arithmetic.
+
+Output with Qiskit 2.6.3, the newest release when this was written:
+
+```
+CDKMRippleCarryAdder(100, kind='full'): 202 qubits, compile 87 ms, 200 sums in 160 ms: all correct
+CDKMRippleCarryAdder(100, kind='half'): 202 qubits, compile 53 ms, 200 sums in 140 ms: all correct
+CDKMRippleCarryAdder(100, kind='fixed'): 201 qubits, compile 53 ms, 200 sums in 144 ms: all correct
+VBERippleCarryAdder(80, kind='full'): 241 qubits, compile 64 ms, 200 sums in 170 ms: all correct
+VBERippleCarryAdder(80, kind='half'): 240 qubits, compile 62 ms, 200 sums in 162 ms: all correct
+VBERippleCarryAdder(80, kind='fixed'): 239 qubits, compile 62 ms, 200 sums in 166 ms: 42 of 200 WRONG
+    cross-check with Qiskit Statevector, 2-bit adder, all 16 inputs: 8 wrong, e.g. a, b, result = [(1, 1, 0), (1, 3, 2), (2, 0, 0)]
+```
+
+Five variants add correctly. The fixed-width VBE adder returns a wrong top bit
+of the sum on part of the inputs; the smallest case is 1 + 1 = 0 on a 2-bit
+adder, confirmed with Qiskit's own dense simulator and independent of this
+package. This is a known Qiskit defect, not a discovery of this project: it was
+reported upstream with a fix in
+[Qiskit pull request #17340](https://github.com/Qiskit/qiskit/pull/17340)
+(October 2026), which also notes that the existing library test used an equal
+superposition and could not see it. The example shows that a basis-state check
+at full width finds such an error in a fraction of a second.
+
+What did not work: Qiskit's `HRSCumulativeMultiplier` from 8-bit operands up,
+and `adder_ripple_r25`. Reduced to gates of at most three qubits they contain
+H and T gates, the number of nonzero amplitudes passes the default cap of 4096
+and the run stops with `SupportLimitExceeded`. Those circuits are outside what
+this package is for.
+
 ## How a run is executed
 
 `prepare` returns an `AutoProgram`. At each step it uses NumPy arrays when the
@@ -137,14 +173,15 @@ pytest
 
 The tests compare against Qiskit's `Statevector` on small circuits, against
 the scalar path on widths 1 to 256, against frozen reference states in
-`tests/data/frozen_cases.json.gz`, and run the adder example above against
-integer addition for several sizes.
+`tests/data/frozen_cases.json.gz`, and run the two examples above: the adder
+against integer addition for several sizes, and the Qiskit library check
+against Qiskit's dense simulator on every input of small adders.
 
 ## What is in this repository
 
 - `src/tce_sparse_sim/`: the package, about 900 lines.
 - `tests/`: its tests.
-- `examples/`: the adder check above.
+- `examples/`: the two checks above.
 - `reproduction/` and `evidence/final_v1/`: the record of one benchmark, kept so
   that the numbers below can be checked. They are much larger than the package
   and written as an audit record; you do not need them to use the simulator.
