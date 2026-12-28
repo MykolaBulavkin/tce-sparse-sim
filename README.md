@@ -1,5 +1,7 @@
 # tce-sparse-sim
 
+[![Correctness and reproducibility](https://github.com/MykolaBulavkin/tce-sparse-sim/actions/workflows/checks.yml/badge.svg)](https://github.com/MykolaBulavkin/tce-sparse-sim/actions/workflows/checks.yml)
+
 Exact sparse simulation of quantum circuits that are dominated by permutation
 and phase gates, on up to 256 qubits. Pure Python with NumPy; circuits are
 given as Qiskit `QuantumCircuit` objects.
@@ -80,6 +82,37 @@ program.run({0: 0.6, 1: 0.8})     # or a sparse superposition
 
 Bit `i` of a basis index is Qiskit qubit `i`.
 
+## Example: checking a 100-bit adder
+
+A ripple-carry adder for two 100-bit numbers needs 202 qubits. A state-vector
+simulator would have to store 2^202 amplitudes, so it cannot run this circuit
+at all. The adder consists of CX and CCX gates only, so here a basis input
+stays one basis state and a superposition of 64 inputs stays 64 amplitudes.
+
+[examples/adder_check.py](examples/adder_check.py) builds the adder (601 gates),
+compiles it once and then:
+
+1. runs it on 200 random pairs of 100-bit numbers and compares every output
+   with ordinary integer addition;
+2. runs it once on an equal superposition of 64 values of `a` and checks that
+   every branch holds the right sum with the right amplitude.
+
+```
+python examples/adder_check.py
+```
+
+```
+202 qubits, 601 gates
+compile once: 48 ms
+200 random sums checked: 144 ms
+superposition of 64 inputs checked: 3.4 ms
+```
+
+The times are from one run on a small shared cloud machine and will differ on
+yours; they are not part of the benchmark below. The point is the kind of job
+the package is for: checking that a reversible circuit on hundreds of qubits
+computes what it should, on many inputs, after compiling it once.
+
 ## How a run is executed
 
 `prepare` returns an `AutoProgram`. At each step it uses NumPy arrays when the
@@ -101,8 +134,18 @@ pytest
 ```
 
 The tests compare against Qiskit's `Statevector` on small circuits, against
-the scalar path on widths 1 to 256, and against frozen reference states in
-`tests/data/frozen_cases.json.gz`.
+the scalar path on widths 1 to 256, against frozen reference states in
+`tests/data/frozen_cases.json.gz`, and run the adder example above against
+integer addition for several sizes.
+
+## What is in this repository
+
+- `src/tce_sparse_sim/`: the package, about 900 lines.
+- `tests/`: its tests.
+- `examples/`: the adder check above.
+- `reproduction/` and `evidence/final_v1/`: the record of one benchmark, kept so
+  that the numbers below can be checked. They are much larger than the package
+  and written as an audit record; you do not need them to use the simulator.
 
 ## Results
 

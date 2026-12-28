@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Example and test: a 100-bit ripple-carry adder on 202 qubits checked against
+  integer addition (`examples/adder_check.py`).
+- README: CI badge, the adder example, a short map of the repository.
+- `evidence/final_v1/README.md` rewritten in plainer language; no data changed.
+
 ## 0.1.0 — initial release candidate
 
 - Sparse unitary circuit simulation up to 256 qubits, with scalar and
