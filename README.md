@@ -160,6 +160,50 @@ H and T gates, the number of nonzero amplitudes passes the default cap of 4096
 and the run stops with `SupportLimitExceeded`. Those circuits are outside what
 this package is for.
 
+## Example: one phase block built two ways, on 129 qubits
+
+[examples/cyclic_phase_block.py](examples/cyclic_phase_block.py) takes a
+diagonal operator on two 64-bit registers, with an independent phase for every
+pair parity `a_i XOR b_j` (4096 angles), and builds it as two circuits of CX
+and phase gates:
+
+| | Direct | Cyclic |
+| --- | --- | --- |
+| CX gates | 8192 | 4404 |
+| CX depth | 128 | 87 |
+| Clean ancillas | 0 | 1 |
+
+"Direct" spends two CX on every pair. "Cyclic" is the schedule described in the
+note *Cyclic parity schedules and depth bounds for restored bipartite phase
+layers* ([doi:10.5281/zenodo.25721325](https://doi.org/10.5281/zenodo.25721325)).
+The example compiles both once, runs them on 200 random basis inputs and on one
+superposition of 64 basis states, and checks that both return the data and the
+ancilla unchanged with the phase the formula gives.
+
+```
+python examples/cyclic_phase_block.py
+```
+
+```
+129 qubits, 64 x 64 phase block
+direct: 8192 CX, CX depth 128
+cyclic: 4404 CX, CX depth 87
+compile both once: 224 ms
+200 random basis inputs, both circuits: 234 ms
+superposition of 64 basis states, both circuits: 53.6 ms
+largest deviation from the expected amplitude: 0.0e+00
+```
+
+What this does and does not show. It is a test on sampled inputs, not a proof
+that the two circuits are equal. The numbers count CX gates with all-to-all
+connectivity; the second circuit pays for its lower count with one extra
+qubit. Nothing here is a statement about speed on hardware or about this
+simulator's speed, and the times are from one run on a small shared cloud
+machine. The deviation is exactly zero at this width because the simulator
+and the reference add the same phases with correctly rounded summation. The
+note itself says that the low CX count alone is not a novelty claim, that
+priority is not established and that it has had no independent human review.
+
 ## How a run is executed
 
 `prepare` returns an `AutoProgram`. At each step it uses NumPy arrays when the
@@ -182,15 +226,17 @@ pytest
 
 The tests compare against Qiskit's `Statevector` on small circuits, against
 the scalar path on widths 1 to 256, against frozen reference states in
-`tests/data/frozen_cases.json.gz`, and run the two examples above: the adder
-against integer addition for several sizes, and the Qiskit library check
-against Qiskit's dense simulator on every input of small adders.
+`tests/data/frozen_cases.json.gz`, and run the three examples above: the adder
+against integer addition for several sizes, the Qiskit library check against
+Qiskit's dense simulator on every input of small adders, and the phase block on
+every basis input of small sizes, against Qiskit's dense simulator and with
+deliberately broken circuits that must be rejected.
 
 ## What is in this repository
 
 - `src/tce_sparse_sim/`: the package, about 900 lines.
 - `tests/`: its tests.
-- `examples/`: the two checks above.
+- `examples/`: the three checks above.
 - `reproduction/` and `evidence/final_v1/`: the record of one benchmark, kept so
   that the numbers below can be checked. They are much larger than the package
   and written as an audit record; you do not need them to use the simulator.

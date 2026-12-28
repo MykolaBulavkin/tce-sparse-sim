@@ -12,6 +12,10 @@
 - README: documented that circuits compiled to one- and two-qubit gates fail at
   large width because of rounding residue, and that circuits with a layout are
   rejected. No code changed.
+- Example and test: a 64 x 64 phase block on 129 qubits built as a direct and as
+  a cyclic CX/phase circuit and checked to agree on sampled inputs
+  (`examples/cyclic_phase_block.py`), with a link to the note that describes
+  the cyclic schedule (doi:10.5281/zenodo.25721325). No package code changed.
 
 ## 0.1.0 — initial release candidate
 
