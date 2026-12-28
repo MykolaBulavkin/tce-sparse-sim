@@ -160,6 +160,98 @@ H and T gates, the number of nonzero amplitudes passes the default cap of 4096
 and the run stops with `SupportLimitExceeded`. Those circuits are outside what
 this package is for.
 
+## Example: checking MQT Bench's arithmetic circuits
+
+[examples/mqt_bench_arithmetic_check.py](examples/mqt_bench_arithmetic_check.py)
+checks the algorithm-level arithmetic benchmarks of
+[MQT Bench](https://github.com/munich-quantum-toolkit/bench) as that library
+generates them (`get_benchmark(name, BenchmarkLevel.ALG, size)`). MQT Bench is
+not a dependency of this package.
+
+The map that is checked, on the tested inputs only:
+
+```
+adders        |a, b, cin, cout=0, helper=0>  ->  |a, (a+b+cin) mod 2^n, cin, carry, helper=0>
+multipliers   |a, b, out=0, helper=0>        ->  |a, b, a*b, helper=0>
+```
+
+The adders work in place: register `b` is overwritten by the sum, `a` and the
+carry-in are kept. Carry-out, product register and helper qubits start at
+zero; other starting values are not tested. For each tested input the output
+must be exactly the expected basis state, with the same global phase for every
+input; for random complex superpositions of tested inputs every output must
+keep its input amplitude. The terminal measurements are validated and then
+removed: `result` must receive the sum bits in order and then the carry-out,
+or the product bits.
+
+Each circuit is run in up to three ways, each only where it fits: with this
+package on the gates expanded to three qubits (amplitudes); with a plain
+classical bit simulation where the circuit consists only of X, CX, CCX and
+multi-controlled X gates (basis labels only, no phases); and with Qiskit's
+dense `Statevector` on the unexpanded gates for every input of the smallest
+sizes. Global phases of the circuit and of expanded definitions are kept, and
+the phase seen by this package must agree with the dense simulator's.
+
+To run it and keep the evidence (tested with these versions):
+
+```
+pip install "mqt.bench==2.4.0" "mqt.core==4.3.0" "qiskit==2.6.3" "numpy==2.6.0"
+python examples/mqt_bench_arithmetic_check.py --out mqt_bench_results.json | tee mqt_bench_output.txt
+```
+
+Summary line of the full run, with identical counts on two Linux machines
+(Python 3.12.0 and 3.12.3):
+
+```
+MQT_BENCH_ARITHMETIC_CHECK_DONE {"checked": 88, "circuits": 89, "classical_inputs": 29421, "dense_inputs": 1236, "failed": 0, "negative_controls": 7, "negative_controls_detected": 7, "not_checkable": 1, "sparse_basis_runs": 29764, "sparse_superpositions": 332, "widest_checked_qubits": 256}
+```
+
+Of the 89 generated circuits, 88 were checked and no discrepancy was found
+among them on the tested inputs. The 89th, `hrs_cumulative_multiplier` at 41
+qubits, could not be checked and nothing is claimed about it.
+
+| Benchmark | This package, basis inputs | This package, superpositions | Classical labels |
+| --- | --- | --- | --- |
+| `cdkm_ripple_carry_adder`, `vbe_ripple_carry_adder` (full, half, fixed), `full_adder` | to 254-256 qubits | to 254-256 qubits | to 254-256 qubits |
+| `modular_adder` | to 256 qubits | to 256 qubits | does not apply (relative-phase Toffoli gates) |
+| `half_adder` | to 21 qubits | to 9 qubits | to 255 qubits |
+| `draper_qft_adder` (fixed, half) | to 28 and 29 qubits | to 28 and 29 qubits | does not apply |
+| `multiplier`, `rg_qft_multiplier` | to 24 qubits | to 24 qubits | does not apply |
+| `hrs_cumulative_multiplier` | to 21 qubits | to 21 qubits | does not apply |
+
+At 200 qubits and more each of the 27 circuits gets 42 or 84 structured inputs
+(carries generated at a chosen bit and running to a chosen bit or off the top,
+all-ones plus one, alternating patterns) and 1000 random ones; the smallest
+sizes get every input. Seven deliberately wrong circuits at 239-240 qubits are
+all reported: a removed gate and a reversed CX in three adders, and Qiskit
+2.6.3's own fixed-width VBE adder. That adder's defect is known upstream
+(Qiskit pull request 16700); MQT Bench replaced it with its own construction,
+which passes here. The unit tests add controls for a stray relative phase, a
+helper qubit left dirty, wrong measurement wiring and a lost global phase.
+
+What this does not show:
+
+- Sampled inputs are a test, not a proof. Only the smallest sizes are
+  exhaustive. The tolerances (1e-9 on amplitudes) apply to individual states;
+  they are not a bound on an operator norm.
+- `half_adder` uses multi-controlled X gates. Expanded to three-qubit gates
+  they contain H and phase gates, rounding residue fills the table (see "When
+  it fits") and this package stops above 21 qubits. From there to 255 qubits
+  only the basis labels are checked, by the classical simulation; amplitudes
+  and relative phases of that benchmark are checked only at the small sizes in
+  the table.
+- `hrs_cumulative_multiplier` is written with H, T and controlled-phase gates.
+  Neither this package beyond 21 qubits nor the classical simulation applies.
+- The Fourier-based circuits have a dense state on the result register; they
+  are checked only as far as that fits.
+- Only the algorithm level was checked, not the compiled levels, and only
+  clean (zero) carry-out, product and helper registers.
+
+A known discrepancy is reported as a failure even if another part of the check
+could not finish, and the script then exits with a nonzero status. This is an
+independent check by this project. It is not part of MQT Bench and no
+endorsement by its authors is claimed.
+
 ## Example: one phase block built two ways, on 129 qubits
 
 [examples/cyclic_phase_block.py](examples/cyclic_phase_block.py) takes a
@@ -226,17 +318,19 @@ pytest
 
 The tests compare against Qiskit's `Statevector` on small circuits, against
 the scalar path on widths 1 to 256, against frozen reference states in
-`tests/data/frozen_cases.json.gz`, and run the three examples above: the adder
+`tests/data/frozen_cases.json.gz`, and run the examples above: the adder
 against integer addition for several sizes, the Qiskit library check against
 Qiskit's dense simulator on every input of small adders, and the phase block on
 every basis input of small sizes, against Qiskit's dense simulator and with
-deliberately broken circuits that must be rejected.
+deliberately broken circuits that must be rejected. The tests of the MQT Bench
+example run only where `mqt.bench` is installed and are skipped otherwise; the
+project's CI does not install it.
 
 ## What is in this repository
 
 - `src/tce_sparse_sim/`: the package, about 900 lines.
 - `tests/`: its tests.
-- `examples/`: the three checks above.
+- `examples/`: the four checks above.
 - `reproduction/` and `evidence/final_v1/`: the record of one benchmark, kept so
   that the numbers below can be checked. They are much larger than the package
   and written as an audit record; you do not need them to use the simulator.

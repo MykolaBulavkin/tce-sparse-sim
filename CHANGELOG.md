@@ -16,6 +16,15 @@
   a cyclic CX/phase circuit and checked to agree on sampled inputs
   (`examples/cyclic_phase_block.py`), with a link to the note that describes
   the cyclic schedule (doi:10.5281/zenodo.25721325). No package code changed.
+- Example and test: MQT Bench 2.4.0's algorithm-level arithmetic benchmarks
+  checked against integer arithmetic on sampled inputs
+  (`examples/mqt_bench_arithmetic_check.py`): with this package to 254-256
+  qubits for the CDKM, VBE, full and modular adders and to 21-29 qubits for the
+  half adder, the Fourier-based circuits and the HRS multiplier; the half adder
+  from there to 255 qubits by a classical simulation of basis labels only.
+  Qiskit's dense simulator cross-checks every input of the smallest sizes. No
+  discrepancy among the 88 circuits checked; the HRS multiplier at 41 qubits
+  could not be checked. No package code changed.
 
 ## 0.1.0 — initial release candidate
 

@@ -15,6 +15,7 @@ dependency compliance audit.
 | [Microsoft QDK](https://github.com/microsoft/qdk) | MIT | Independent public-API benchmark comparison |
 | [PyQIR](https://github.com/qir-alliance/pyqir) | MIT | QDK dependency |
 | [threadpoolctl](https://github.com/joblib/threadpoolctl) | BSD-3-Clause | Benchmark thread control |
+| [MQT Bench](https://github.com/munich-quantum-toolkit/bench) | MIT | Optional: source of the circuits checked by one example; not installed with this package |
 
 NumPy and other binary distributions may contain separately licensed
 components; consult the notices in the exact installed distributions.
